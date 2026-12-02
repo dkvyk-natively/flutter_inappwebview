@@ -141,8 +141,12 @@ public class InAppWebView: WKWebView, UIScrollViewDelegate, WKUIDelegate,
             }
         }
     }
-    @objc func keyboardWillHide(notification: NSNotification) {
+    // The negative bottom inset set in keyboardWillShow must be undone once the keyboard is gone,
+    // otherwise (with resizeToAvoidBottomInset false the frame never changes) the scroll range
+    // stays short by the keyboard height. Done on *did* hide so WebKit has dropped its keyboard inset.
+    @objc func keyboardDidHide(notification: NSNotification) {
         _scrollViewContentInsetAdjusted = false
+        scrollView.contentInset = .zero
     }
     
     required public init(coder aDecoder: NSCoder) {
@@ -380,8 +384,8 @@ public class InAppWebView: WKWebView, UIScrollViewDelegate, WKUIDelegate,
             NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillShow(notification:)),
                                                    name: UIResponder.keyboardWillShowNotification,
                                                    object: nil)
-            NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillHide(notification:)),
-                                                   name: UIResponder.keyboardWillHideNotification,
+            NotificationCenter.default.addObserver(self, selector: #selector(keyboardDidHide(notification:)),
+                                                   name: UIResponder.keyboardDidHideNotification,
                                                    object: nil)
         }
         
